@@ -17,9 +17,9 @@ connection = psycopg2.connect(
 )
 
 class Students(BaseModel):
-    id: int
-    name: str
-    course: str
+    id: int = None
+    name: str = None
+    course: str = None
 
 
 
@@ -92,8 +92,27 @@ def update_student_record(id: int,student: Students):
         raise HTTPException(status_code=200,detail='Student Record Successfully updated!')
     except psycopg2.IntegrityError:
         raise HTTPException(status_code=400, detail='New ID already present')
-        
 
+
+#partial update
+@app.patch('/students/{id}')
+def update_student_record_partially(id: int,student: Students):
+    try:
+        cursor = connection.cursor()
+        if(student.id != None):
+            cursor.execute('UPDATE students SET id=%s WHERE id=%s',(student.id,id))
+        if(student.name != None):
+            cursor.execute('UPDATE students SET name=%s WHERE id=%s',(student.name,id))
+        if(student.course != None):
+            cursor.execute('UPDATE students SET course=%s WHERE id=%s',(student.course,id))
+        if(cursor.rowcount == 0):
+            cursor.close()
+            raise HTTPException(status_code=404,detail='Invalid Id')
+        connection.commit()
+        cursor.close()
+        raise HTTPException(status_code=200,detail='Student Record Successfully updated!')
+    except psycopg2.IntegrityError:
+        raise HTTPException(status_code=400, detail='New ID already present')
 
         
         
