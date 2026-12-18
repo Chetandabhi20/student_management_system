@@ -4,9 +4,19 @@ from fastapi import FastAPI,HTTPException
 import psycopg2  # pyright: ignore[reportMissingModuleSource]
 
 from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+
 
 #Creating "app" object of FastAPI class.
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 connection = psycopg2.connect(
     host = 'localhost',
