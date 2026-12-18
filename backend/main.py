@@ -1,8 +1,9 @@
 #"fastapi" is lirariy and "FastAPI" is class inside the librariy.
-from fastapi import FastAPI
+from fastapi import FastAPI,HTTPException
 #it is libariry for database connectivity.
 import psycopg2  # pyright: ignore[reportMissingModuleSource]
 
+from pydantic import BaseModel
 
 #Creating "app" object of FastAPI class.
 app = FastAPI()
@@ -15,6 +16,11 @@ connection = psycopg2.connect(
     password = 'postgres'
 )
 
+class Students(BaseModel):
+    id: int
+    name: str
+    course: str
+
 
 
 # @app.get('/users')
@@ -23,6 +29,7 @@ connection = psycopg2.connect(
 
 # creating api endpoint and name of endpoint is "/studnets" and it is using "GET" method.
 # this api return all studnets.
+#get all students
 @app.get('/students')
 def get_all_students():
     cursor = connection.cursor()
@@ -44,13 +51,49 @@ def get_all_students():
 #creating endpoint to get single student data
 @app.get('/students/{id}')
 def get_single_student(id: int):  #": int" is converting id into integer and also handle the exceptions.
-    cursor = connection.cursor()
-    cursor.execute('SELECT * FROM students WHERE id=%s',(id,))
-    row = cursor.fetchone()
-    cursor.close()
-    return {
-        'id':row[0],
-        'name':row[1],
-        'course':row[2]
-    }
-    
+    try:
+        cursor = connection.cursor()
+        cursor.execute('SELECT * FROM students WHERE id=%s',(id,))
+        row = cursor.fetchone()
+        cursor.close()
+        return {
+            'id':row[0],
+            'name':row[1],
+            'course':row[2]
+        }
+    except:
+        raise HTTPException(status_code=404, detail='ID not found')
+
+# Ceating Student Record
+@app.post('/students')
+def create_student_record(student: Students):
+    try:
+        cursor = connection.cursor()
+        cursor.execute('INSERT INTO students VALUES(%s,%s,%s)',(student.id,student.name,student.course))
+        connection.commit()
+        cursor.close()
+        raise HTTPException(status_code=201,detail='Student Record Successfully Created!')
+    except psycopg2.IntegrityError:
+        connection.rollback()
+        raise HTTPException(status_code=400,detail='Student id already Exist')
+
+
+#Updateing full Student record
+@app.put('/students/{id}')
+def update_student_record(id: int,student: Students):
+    try:
+        cursor = connection.cursor()
+        cursor.execute('UPDATE students SET id=%s, name=%s,course=%s WHERE id=%s',(student.id,student.name,student.course,id))
+        if(cursor.rowcount == 0):
+            cursor.close()
+            raise HTTPException(status_code=404,detail='Invalid Id')
+        connection.commit()
+        cursor.close()
+        raise HTTPException(status_code=200,detail='Student Record Successfully updated!')
+    except psycopg2.IntegrityError:
+        raise HTTPException(status_code=400, detail='New ID already present')
+        
+
+
+        
+        
