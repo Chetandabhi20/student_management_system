@@ -114,5 +114,15 @@ def update_student_record_partially(id: int,student: Students):
     except psycopg2.IntegrityError:
         raise HTTPException(status_code=400, detail='New ID already present')
 
-        
-        
+
+#Delete student record
+@app.delete('/students/{id}')
+def delete_student_record(id: int):
+    cursor = connection.cursor()
+    cursor.execute('DELETE FROM students WHERE id=%s',(id,))
+    connection.commit()
+    if(cursor.rowcount==0):
+        cursor.close()
+        raise HTTPException(status_code=404,detail='Invalid Id')
+    cursor.close()
+    raise HTTPException(status_code=200,detail='Record successfully deleted')
