@@ -5,7 +5,10 @@ import psycopg2  # pyright: ignore[reportMissingModuleSource]
 
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
+import os
 
+load_dotenv()
 
 #Creating "app" object of FastAPI class.
 app = FastAPI()
@@ -18,13 +21,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-connection = psycopg2.connect(
-    host = 'localhost',
-    port = '5432',
-    database = 'postgres',
-    user = 'postgres',
-    password = 'postgres'
-)
+# connection = psycopg2.connect(
+#     host = 'localhost',
+#     port = '5432',
+#     database = 'postgres',
+#     user = 'postgres',
+#     password = 'postgres'
+# )
+
+connection = psycopg2.connect(os.getenv('POSTGRES_URL'))
 
 class Students(BaseModel):
     id: int = None
